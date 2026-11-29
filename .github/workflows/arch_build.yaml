@@ -24,4 +24,34 @@ jobs:
             mariadb-libs binutils clang lld
 
       - uses: actions/checkout@v4
+
+      - name: Mark workspace safe
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - name: Default settings
+        run: cp settings/default/* settings/
+
+      - name: Python venv and tool requirements
+        run: |
+          python -m venv .venv
+          ./.venv/bin/pip install -r tools/requirements.txt
+
+      - name: Configure
+        run: |
+          cmake --preset default \
+            -DPython_EXECUTABLE="$GITHUB_WORKSPACE/.venv/bin/python" \
+            -DCMAKE_C_COMPILER=$CC -DCMAKE_CXX_COMPILER=$CXX
+
+      - name: Build servers
+        run: cmake --build --preset default --target xi_connect xi_world xi_search xi_profile xi_map
+
+      - uses: actions/upload-artifact@v4
+        if: success()
         with:
+          name: servers-${{ matrix.compiler }}
+          path: |
+            xi_connect
+            xi_world
+            xi_search
+            xi_profile
+            xi_map
